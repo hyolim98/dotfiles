@@ -13,14 +13,17 @@ REDMINE_OUT="$BACKUP_DIR/redmine-$TS.tar.gz"
 
 cd /root
 
-# 재생성 가능한 캐시와, 다른 도구가 원본을 들고 있는 것은 제외한다.
+# 서버 이전 시 대화 내용을 그대로 옮기는 것이 목적이므로, 재생성 가능한 캐시와
+# 다른 도구가 원본을 들고 있는 것만 제외한다.
 #   skills      PIE 의 setup-skills.sh 가 원본
-#   jobs        작업 산출물 캐시 (80MB+)
-#   file-history, daemon.log  로컬 이력·로그
+#   plugins     새 서버에서 재설치
+#   jobs        백그라운드 작업 산출물 (80MB+)
+#   daemon.log  로컬 로그
+# file-history(/rewind 용 파일 스냅샷)와 paste-cache(붙여넣은 텍스트)는
+# 대화 재현에 필요하므로 포함한다.
 status=0
 tar -czf "$CLAUDE_OUT" \
     --exclude='.claude/cache' \
-    --exclude='.claude/paste-cache' \
     --exclude='.claude/shell-snapshots' \
     --exclude='.claude/telemetry' \
     --exclude='.claude/statsig' \
@@ -31,7 +34,6 @@ tar -czf "$CLAUDE_OUT" \
     --exclude='.claude/.last-cleanup' \
     --exclude='.claude/skills' \
     --exclude='.claude/jobs' \
-    --exclude='.claude/file-history' \
     --exclude='.claude/daemon.log' \
     --warning=no-file-changed \
     .claude .claude.json || status=$?
