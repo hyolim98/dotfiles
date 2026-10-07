@@ -1,0 +1,9 @@
+# Claude 스킬은 PIE(/data/pie/agent/skills)가 원본이다.
+# setup-skills.sh 가 ~/.claude/skills 로 직접 복사하므로 dotfiles 는 추적하지 않는다.
+claude/skills/
+
+# 프로젝트 메모리는 각 세션이 직접 관리한다
+claude/memory/
+
+*.bak
+*.swp
