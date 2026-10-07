@@ -61,7 +61,6 @@ cat <<'EOF'
 [done] Claude Code 준비 완료.
 
   다음은 필요할 때 직접 실행하세요 (자동으로 하지 않습니다):
-    MCP 등록        bash ~/dotfiles/scripts/setup_mcp.sh
     이전 서버 복원  bash ~/dotfiles/scripts/restore_claude_chats.sh <old-server-ip>
     PIE 스킬/MCP    bash /data/pie/scripts/setup-skills.sh --agent claude
                     bash /data/pie/agent/skills/configure-mcp/scripts/setup-mcp.sh --agent claude
