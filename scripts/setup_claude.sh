@@ -36,7 +36,6 @@ if [ -f ~/.claude/CLAUDE.md ] && [ ! -L ~/.claude/CLAUDE.md ]; then
 else
 	ln -sfn ~/dotfiles/claude/CLAUDE.md ~/.claude/CLAUDE.md
 fi
-ln -sfn ~/dotfiles/claude/admin-core  ~/.claude/admin-core
 
 # statusLine (상태줄: ctx · 5h · weekly usage)
 ln -sfn ~/dotfiles/claude/statusline-usage.py ~/.claude/statusline-usage.py

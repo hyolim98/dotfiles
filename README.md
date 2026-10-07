@@ -11,7 +11,6 @@ Rocky Linux 서버 초기 셋업용 설정 모음. 모든 스크립트는 여러
 | `scripts/backup_claude_chats.sh` | Claude 세션·크레덴셜·`/data/redmine` 을 `/root/claude-backups` 로 백업 |
 | `scripts/restore_claude_chats.sh` | 이전 서버에서 위 백업을 가져와 복원 |
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` — 전역 개인 지침 |
-| `claude/admin-core/` | `~/.claude/admin-core` — admin-core 디버깅 문서 |
 | `claude/statusline-usage.py` | 상태줄 (ctx · 5h · weekly usage) |
 | `vimrc`, `tmux.conf` | `~/.vimrc`, `~/.tmux.conf` 심링크 대상 |
 
