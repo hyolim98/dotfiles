@@ -13,6 +13,14 @@ set laststatus=2
 set pastetoggle=<F2>
 syntax on
 
+call plug#begin('~/.vim/plugged')
+Plug 'preservim/tagbar'
+call plug#end()
+
+nmap <F8> :TagbarToggle<CR>   " F8로 열기/닫기
+let g:tagbar_width = 30        " 창 너비
+let g:tagbar_autofocus = 1     " 열 때 Tagbar로 커서 이동
+let g:tagbar_sort = 0          " 파일 등장 순서대로(1이면 이름순)
 
 "cscope 사용
 
