@@ -1,50 +1,44 @@
 #!/bin/bash
-# Claude Code install & configuration
-# Run standalone or via setup_rocky.sh. Requires Node.js/npm (installed by setup_rocky.sh).
+# Claude Code 설치 및 설정. 단독 실행 또는 setup_rocky.sh 에서 호출한다.
+# 여러 번 실행해도 안전하다.
 
-if ! command -v npm >/dev/null 2>&1; then
-	echo "[ERROR] npm not found — run setup_rocky.sh first (installs Node.js 20)."
-	exit 1
+set -u
+
+# ---------------------------------------------------------------- 설치
+# native installer: Node/npm 의존 없이 ~/.local/bin 에 설치하고 자동 업데이트까지 붙는다.
+if command -v claude >/dev/null 2>&1; then
+	echo "[ok] Claude Code 이미 설치됨 ($(claude --version 2>/dev/null | head -1))"
+	if readlink -f "$(command -v claude)" | grep -q node_modules; then
+		echo "     npm 설치본입니다. native 로 바꾸려면:"
+		echo "       npm rm -g @anthropic-ai/claude-code && bash ~/dotfiles/scripts/setup_claude.sh"
+	fi
+else
+	echo "Claude Code 설치 중..."
+	curl -fsSL https://claude.ai/install.sh | bash || {
+		echo "[ERROR] Claude Code 설치 실패" >&2
+		exit 1
+	}
 fi
 
-# Claude Code
-echo "Claude Code installation..."
-npm install -g @anthropic-ai/claude-code
+# installer 가 ~/.local/bin 에 두므로 이번 셸에서도 바로 쓰이게 한다
+case ":$PATH:" in
+	*":$HOME/.local/bin:"*) ;;
+	*) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
 
-echo "Claude Code configuration..."
-mkdir -p ~/.claude/projects/-data
-ln -sfn ~/dotfiles/claude/CLAUDE.md   ~/.claude/CLAUDE.md
-ln -sfn ~/dotfiles/claude/skills      ~/.claude/skills
-ln -sfn ~/dotfiles/claude/memory      ~/.claude/projects/-data/memory
+# ---------------------------------------------------------------- 설정
+echo "Claude 설정 심링크..."
+mkdir -p ~/.claude
+# 심링크가 아닌 기존 실파일은 밀지 않고 건너뛴다 (드리프트된 내용 보호)
+if [ -f ~/.claude/CLAUDE.md ] && [ ! -L ~/.claude/CLAUDE.md ]; then
+	echo "   기존 ~/.claude/CLAUDE.md 는 실파일입니다 — 건드리지 않고 건너뜁니다."
+	echo "   dotfiles 로 통일하려면: mv ~/.claude/CLAUDE.md ~/dotfiles/claude/CLAUDE.md && bash ~/dotfiles/scripts/setup_claude.sh"
+else
+	ln -sfn ~/dotfiles/claude/CLAUDE.md ~/.claude/CLAUDE.md
+fi
 ln -sfn ~/dotfiles/claude/admin-core  ~/.claude/admin-core
 
-# Restore previous Claude state from old server (requires OLD_SERVER env var; skip silently if unset)
-#if [ -n "$OLD_SERVER" ]; then
-#	echo "restoring Claude state from $OLD_SERVER..."
-#	REMOTE_DIR="/root/claude-backups"
-#	LATEST=$(ssh -o StrictHostKeyChecking=accept-new root@"$OLD_SERVER" \
-#		"ls -1t $REMOTE_DIR/claude-*.tar.gz 2>/dev/null | head -1")
-#	if [ -n "$LATEST" ]; then
-#		scp "root@$OLD_SERVER:$LATEST" /tmp/
-#		tar -xzf "/tmp/$(basename "$LATEST")" -C /root
-#		chmod 600 /root/.claude/.credentials.json 2>/dev/null || true
-#		TS=$(basename "$LATEST" | sed -n 's/claude-\(.*\)\.tar\.gz/\1/p')
-#		REDMINE_REMOTE="$REMOTE_DIR/redmine-$TS.tar.gz"
-#		if ssh root@"$OLD_SERVER" "test -f $REDMINE_REMOTE" 2>/dev/null; then
-#			scp "root@$OLD_SERVER:$REDMINE_REMOTE" /tmp/
-#			mkdir -p /data
-#			tar -xzf "/tmp/redmine-$TS.tar.gz" -C /data
-#		fi
-#		echo "  restored: $(basename "$LATEST")"
-#	else
-#		echo "  [WARN] no backup found at $OLD_SERVER:$REMOTE_DIR"
-#	fi
-#else
-#	echo "[skip] Claude state restore — set OLD_SERVER=<ip> before running to auto-fetch backup."
-#fi
-
-# Claude Code statusLine (status bar: ctx · 5h · weekly usage)
-echo "Claude statusLine configuration..."
+# statusLine (상태줄: ctx · 5h · weekly usage)
 ln -sfn ~/dotfiles/claude/statusline-usage.py ~/.claude/statusline-usage.py
 python3 - <<'PY'
 import json, os
@@ -56,11 +50,19 @@ except Exception:
 d["statusLine"] = {"type": "command", "command": "python3 $HOME/.claude/statusline-usage.py"}
 os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
-print("[ok] statusLine merged into ~/.claude/settings.json")
+print("[ok] statusLine 을 ~/.claude/settings.json 에 반영")
 PY
 
-# Redmine working directory (ticket .md files live here)
+# Redmine 작업 디렉터리 (일감 .md 파일 위치)
 mkdir -p /data/redmine
 
-# MCP servers (separate script — can be re-run independently)
-#"$(dirname "$0")/setup_mcp.sh"
+cat <<'EOF'
+
+[done] Claude Code 준비 완료.
+
+  다음은 필요할 때 직접 실행하세요 (자동으로 하지 않습니다):
+    MCP 등록        bash ~/dotfiles/scripts/setup_mcp.sh
+    이전 서버 복원  bash ~/dotfiles/scripts/restore_claude_chats.sh <old-server-ip>
+    PIE 스킬/MCP    bash /data/pie/scripts/setup-skills.sh --agent claude
+                    bash /data/pie/agent/skills/configure-mcp/scripts/setup-mcp.sh --agent claude
+EOF
