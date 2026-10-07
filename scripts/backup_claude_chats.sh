@@ -48,11 +48,27 @@ fi
 
 echo "Claude:  $CLAUDE_OUT ($(du -h "$CLAUDE_OUT" | cut -f1))"
 
-if [ -d /data/redmine ] && [ -n "$(ls -A /data/redmine 2>/dev/null)" ]; then
-    tar -czf "$REDMINE_OUT" -C /data redmine
-    echo "Redmine: $REDMINE_OUT ($(du -h "$REDMINE_OUT" | cut -f1))"
+# 일감 산출물은 두 곳에 있다. /data/redmine 은 옛 평면 구조, /data/pie/redmine 은
+# 현재 쓰는 일감별 디렉터리 구조다. 둘 다 git 밖에 있어 백업이 유일한 사본이다.
+# /data 기준 상대경로로 묶어 restore 쪽에서 tar -C /data 한 번으로 풀리게 한다.
+redmine_paths=()
+for rel in redmine pie/redmine; do
+    if [ -d "/data/$rel" ] && [ -n "$(ls -A "/data/$rel" 2>/dev/null)" ]; then
+        redmine_paths+=("$rel")
+    fi
+done
+
+if [ "${#redmine_paths[@]}" -gt 0 ]; then
+    status=0
+    tar -czf "$REDMINE_OUT" --warning=no-file-changed \
+        -C /data "${redmine_paths[@]}" || status=$?
+    if [ "$status" -gt 1 ]; then
+        echo "[ERR] Redmine 백업 실패 (tar exit $status)" >&2
+        exit "$status"
+    fi
+    echo "Redmine: $REDMINE_OUT ($(du -h "$REDMINE_OUT" | cut -f1)) — ${redmine_paths[*]}"
 else
-    echo "Redmine: [skip] /data/redmine 가 비어있음"
+    echo "Redmine: [skip] /data/redmine, /data/pie/redmine 모두 비어있음"
 fi
 
 cat <<EOF
