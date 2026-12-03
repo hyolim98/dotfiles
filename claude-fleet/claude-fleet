@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PY="$HOME/.local/share/claude-fleet/fleet.py"
+LEFT_WIDTH="${FLEET_LEFT_WIDTH:-46}"
+SESSION="${FLEET_SESSION:-fleet}"
+export LANG="${LANG:-C.UTF-8}"
+
+if [ "${1:-}" = "--list" ]; then
+  exec python3 "$PY" --list
+fi
+
+if [ -z "${TMUX:-}" ] && tmux has-session -t "=$SESSION" 2>/dev/null; then
+  exec tmux attach -t "=$SESSION"
+fi
+
+placeholder="printf '\n  왼쪽 목록에서 세션을 고르고 Enter  (Ctrl+] 로 목록/세션 전환)\n\n'; exec \"\${SHELL:-bash}\""
+
+if [ -z "${TMUX:-}" ]; then
+  left=$(tmux new-session -d -s "$SESSION" -n fleet -x "$(tput cols)" -y "$(tput lines)" -P -F '#{pane_id}')
+  tmux set -t "$left" mouse on
+else
+  left=$(tmux new-window -n fleet -P -F '#{pane_id}')
+fi
+
+right=$(tmux split-window -h -d -t "$left" -P -F '#{pane_id}' "$placeholder")
+tmux respawn-pane -k -t "$left" \
+  -e FLEET_RIGHT_PANE="$right" -e FLEET_LEFT_WIDTH="$LEFT_WIDTH" -e LANG="$LANG" \
+  "python3 '$PY'"
+tmux resize-pane -t "$left" -x "$LEFT_WIDTH"
+tmux select-pane -t "$left" -T fleet
+tmux select-pane -t "$right" -T '-'
+tmux set -w -t "$left" pane-border-status top
+tmux set -w -t "$left" pane-border-format ' #{pane_title} '
+tmux set -w -t "$left" @fleet 1
+tmux bind -n 'C-^' if -F '#{@fleet}' "send-keys -t '{left}' F12" "send-keys 'C-^'"
+tmux bind -n C-h if -F '#{@fleet}' 'select-pane -L' 'send-keys C-h'
+tmux bind -n C-l if -F '#{@fleet}' 'select-pane -R' 'send-keys C-l'
+tmux bind -n S-Left if -F '#{@fleet}' 'select-pane -L' 'send-keys S-Left'
+tmux bind -n S-Right if -F '#{@fleet}' 'select-pane -R' 'send-keys S-Right'
+tmux bind -n 'C-]' if -F '#{@fleet}' 'select-pane -t :.+' "send-keys 'C-]'"
+tmux bind -n C-Left if -F '#{@fleet}' 'select-pane -L' 'send-keys C-Left'
+tmux bind -n C-Right if -F '#{@fleet}' 'select-pane -R' 'send-keys C-Right'
+tmux select-pane -t "$left"
+
+if [ -z "${TMUX:-}" ]; then
+  exec tmux attach -t "=$SESSION"
+fi
